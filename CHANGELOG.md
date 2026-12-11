@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
-## [0.5.1] - 2026-10-17
+## [0.5.1] - 2026-12-11
 
 `piiflow datamap` writes each system once. A map that already held the privacy-datamap manifest's
 system under its own key got a second definition of the same system, which Fides rejects; a map
@@ -15,7 +15,9 @@ input, 0.5.1 reports the same flows and findings as 0.5.0.
 
 ### Changed
 
-- The GitHub Action uploads SARIF with `github/codeql-action/upload-sarif` v4.38.3.
+- The GitHub Action uploads SARIF with `github/codeql-action/upload-sarif` v4.39.6.
+- Dependencies: `jsonschema` 0.65, `serde-saphyr` 3.0, `walkdir` 3.1, `tree-sitter-c-sharp` 0.24
+  and lockfile refreshes.
 
 ### Fixed
 
