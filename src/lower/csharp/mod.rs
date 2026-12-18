@@ -2390,8 +2390,22 @@ impl<'s> Cs<'s, '_> {
                     self.assign_to(target, v);
                 }
                 if left.kind() == "declaration_expression" {
-                    let var = self.expr(left);
-                    self.b.copy(left, var, v);
+                    if let Some(d) = named_children(left)
+                        .into_iter()
+                        .find(|c| c.kind() == "parenthesized_variable_designation")
+                    {
+                        // `var (a, b) = t;`: tree-sitter-c-sharp 0.25 parses it as an
+                        // assignment to a designation, where 0.24 had a declarator with a
+                        // `tuple_pattern` (see `var_decl`). Each name holds what the tuple holds.
+                        for (name, n) in self.pattern_names(d) {
+                            let pos = self.b.pos(n);
+                            let var = self.b.declare(&name, pos, false);
+                            self.b.copy(n, var, v);
+                        }
+                    } else {
+                        let var = self.expr(left);
+                        self.b.copy(left, var, v);
+                    }
                 }
             }
             "conditional_access_expression" => {
