@@ -337,12 +337,24 @@ impl<'s> Cs<'s, '_> {
     // ---------------------------------------------------------------- declarations
 
     fn unit(&mut self, root: Node) {
-        for c in named_children(root) {
+        self.unit_items(named_children(root));
+    }
+
+    /// Top-level items. tree-sitter-c-sharp 0.25 nests the items after a file-scoped namespace
+    /// inside its node; earlier grammars left them as its siblings (see `scan::Scanner::unit`).
+    fn unit_items(&mut self, items: Vec<Node>) {
+        for c in items {
             match c.kind() {
                 "file_scoped_namespace_declaration" => {
                     if let Some(s) = self.ix.scope_at(&self.path, c.start_byte()) {
                         self.scope = s;
                     }
+                    let name = c.child_by_field_name("name");
+                    let members = named_children(c)
+                        .into_iter()
+                        .filter(|m| Some(*m) != name)
+                        .collect();
+                    self.unit_items(members);
                 }
                 "global_statement" => {
                     for s in named_children(c) {
@@ -2784,7 +2796,20 @@ impl<'s> Cs<'s, '_> {
                         }
                     }
                 };
-                let dst = self.invoke(node, Callee::Method { recv, name }, args, false);
+                // tree-sitter-c-sharp 0.25 parses `message?.Trim()` as `message?(.Trim())`: the
+                // call sits inside the conditional access. Report it at the whole expression, as
+                // the earlier `(message?.Trim)()` shape did, so its location is unchanged.
+                let site = match node.parent() {
+                    Some(p)
+                        if func.kind() == "member_binding_expression"
+                            && p.kind() == "conditional_access_expression"
+                            && named_children(p).last() == Some(&node) =>
+                    {
+                        p
+                    }
+                    _ => node,
+                };
+                let dst = self.invoke(site, Callee::Method { recv, name }, args, false);
                 if let Some(n) = func.child_by_field_name("name") {
                     self.generic_result(n, dst);
                 }

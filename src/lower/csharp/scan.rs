@@ -231,20 +231,27 @@ impl Scanner<'_> {
 
     fn unit(&mut self, root: Node) {
         let mut scope = 0;
-        for c in named_children(root) {
+        self.unit_items(named_children(root), &mut scope);
+    }
+
+    /// Top-level items of a compilation unit. tree-sitter-c-sharp 0.25 nests the items after a
+    /// file-scoped namespace inside its node; earlier grammars left them as its siblings. Both
+    /// shapes put them in the namespace's scope.
+    fn unit_items(&mut self, items: Vec<Node>, scope: &mut usize) {
+        for c in items {
             match c.kind() {
                 "using_directive" => {
                     if let Some(u) = self.using(c) {
                         if has_token(c, self.src, "global") {
                             self.out.global_usings.push(u);
                         } else {
-                            self.out.scopes[scope].usings.push(u);
+                            self.out.scopes[*scope].usings.push(u);
                         }
                     }
                 }
                 "file_scoped_namespace_declaration" => {
-                    let name = c
-                        .child_by_field_name("name")
+                    let name_node = c.child_by_field_name("name");
+                    let name = name_node
                         .map(|n| name_text(n, self.src))
                         .unwrap_or_default();
                     self.out.scopes.push(NsScope {
@@ -253,9 +260,14 @@ impl Scanner<'_> {
                         usings: Vec::new(),
                         start: c.start_byte(),
                     });
-                    scope = self.out.scopes.len() - 1;
+                    *scope = self.out.scopes.len() - 1;
+                    let members = named_children(c)
+                        .into_iter()
+                        .filter(|m| Some(*m) != name_node)
+                        .collect();
+                    self.unit_items(members, scope);
                 }
-                _ => self.decl(c, scope, None),
+                _ => self.decl(c, *scope, None),
             }
         }
     }

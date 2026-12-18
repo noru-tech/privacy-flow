@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+
+- The GitHub Action uploads SARIF with `github/codeql-action/upload-sarif` v4.39.7.
+- Dependencies: `jsonschema` 0.66, `serde-saphyr` 3.1, `tree-sitter-c-sharp` 0.25 and lockfile
+  refreshes (also for `fuzz/`), and the ClusterFuzzLite base image. tree-sitter-c-sharp 0.25 nests
+  the members of a file-scoped namespace inside it and parses `x?.M()` as a call inside the
+  conditional access; the C# scan and lowering accept both shapes, so the analysis is unchanged.
+
 ## [0.5.1] - 2026-12-11
 
 `piiflow datamap` writes each system once. A map that already held the privacy-datamap manifest's
